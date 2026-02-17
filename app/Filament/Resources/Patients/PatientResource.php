@@ -15,6 +15,7 @@ use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
@@ -86,7 +87,9 @@ class PatientResource extends Resource
                             ->mask('+99 (99) 99999-9999')
                             ->stripCharacters(['+', ' ', '(', ')', '-'])
                             ->numeric()
-                    ])
+                    ]),
+                Textarea::make('observations')
+                    ->maxLength(255)
             ]);
     }
 

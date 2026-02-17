@@ -19,7 +19,8 @@ class Patient extends Model
         'last_name',
         'birth_date', 
         'document', 
-        'phone' 
+        'phone',
+        'observations'
     ];
 
     public function appointments(): HasMany
