@@ -12,10 +12,12 @@ return new class extends Migration
             $table->id();
             $table->string('first_name', 50);
             $table->string('last_name', 100);
+            $table->date('birth_date');
             $table->string('document', 14)->unique();
             $table->string('phone', 15);
             $table->timestamps();
             $table->softDeletes();
+            $table->string('full_name')->virtualAs('concat(first_name, \' \', last_name)');
         });
     }
 

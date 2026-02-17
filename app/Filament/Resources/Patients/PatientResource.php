@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Patients;
 
 use App\Filament\Resources\Patients\Pages\ManagePatients;
 use App\Models\Patient;
+use App\Utils\Helper;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -13,8 +14,10 @@ use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Support\RawJs;
@@ -29,55 +32,61 @@ class PatientResource extends Resource
 {
     protected static ?string $model = Patient::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::Users;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
 
     protected static ?string $recordTitleAttribute = 'full_name';
 
     public static function form(Schema $schema): Schema
     {
         return $schema
+            ->columns(1)
             ->components([
-                TextInput::make('first_name')
-                    ->required()
-                    ->maxLength(50)
-                    ->placeholder('John')
-                    ->trim()
-                    ->formatStateUsing(fn (?string $state): ?string => 
-                        empty($state) 
-                            ? $state 
-                            : self::formatFullNameToUcfirst($state)
-                    ),
-                TextInput::make('last_name')
-                    ->required()
-                    ->maxLength(100)
-                    ->placeholder('Doe')
-                    ->trim()
-                    ->formatStateUsing(fn (?string $state): ?string => 
-                        empty($state) 
-                            ? $state 
-                            : self::formatFullNameToUcfirst($state)
-                    ),
-                TextInput::make('document')
-                    ->required()
-                    ->minLength(11)
-                    ->maxLength(19)
-                    ->unique()
-                    ->mask(RawJs::make(<<<'JS'
-                        $input.length > 14 
-                            ? '99.999.999/9999-99' 
-                            : '999.999.999-99'
-                    JS))
-                    ->stripCharacters(['.', '-', '/'])
-                    ->numeric()
-                    ->placeholder('123.456.789-11 / 12.345.678/0001-123'),
-                TextInput::make('phone')
-                    ->required()
-                    ->minLength(13)
-                    ->maxLength(19)
-                    ->mask('+99 (99) 99999-9999')
-                    ->stripCharacters(['+', ' ', '(', ')', '-'])
-                    ->numeric()
-                    ->placeholder('+55 (12) 99123-4567')
+                Grid::make()
+                    ->schema([
+                    TextInput::make('first_name')
+                        ->required()
+                        ->maxLength(50)
+                        ->trim()
+                        ->formatStateUsing(fn (?string $state): ?string => 
+                            empty($state) 
+                                ? $state 
+                                : Helper::formatEachSentenceWordToUcFirst($state)
+                        ),
+                    TextInput::make('last_name')
+                        ->required()
+                        ->maxLength(100)
+                        ->trim()
+                        ->formatStateUsing(fn (?string $state): ?string => 
+                            empty($state) 
+                                ? $state 
+                                : Helper::formatEachSentenceWordToUcFirst($state)
+                        )
+                    ]),
+                Grid::make(3)
+                    ->schema([
+                        DatePicker::make('birth_date')
+                            ->required()
+                            ->maxDate(date('Y-m-d 00:00:00')),
+                        TextInput::make('document')
+                            ->required()
+                            ->minLength(11)
+                            ->maxLength(19)
+                            ->unique()
+                            ->mask(RawJs::make(<<<'JS'
+                                $input.length > 11 
+                                    ? '99.999.999/9999-99' 
+                                    : '999.999.999-99'
+                            JS))
+                            ->stripCharacters(['.', '-', '/'])
+                            ->numeric(),
+                        TextInput::make('phone')
+                            ->required()
+                            ->minLength(13)
+                            ->maxLength(19)
+                            ->mask('+99 (99) 99999-9999')
+                            ->stripCharacters(['+', ' ', '(', ')', '-'])
+                            ->numeric()
+                    ])
             ]);
     }
 
@@ -90,7 +99,7 @@ class PatientResource extends Resource
                     ->searchable()
                     ->sortable()
                     ->formatStateUsing(fn (string $state): string => 
-                        self::formatFullNameToUcfirst($state)
+                        Helper::formatEachSentenceWordToUcFirst($state)
                     ),
                 TextColumn::make('document')
                     ->searchable()
@@ -113,7 +122,8 @@ class PatientResource extends Resource
             ])
             ->recordActions([
                 EditAction::make(),
-                DeleteAction::make(),
+                DeleteAction::make()
+                    ->hiddenLabel(true),
                 ForceDeleteAction::make(),
                 RestoreAction::make(),
             ])
@@ -123,7 +133,8 @@ class PatientResource extends Resource
                     ForceDeleteBulkAction::make(),
                     RestoreBulkAction::make(),
                 ]),
-            ]);
+            ])
+            ->defaultSort('full_name');
     }
 
     public static function getPages(): array
@@ -139,17 +150,6 @@ class PatientResource extends Resource
             ->withoutGlobalScopes([
                 SoftDeletingScope::class,
             ]);
-    }
-
-    protected static function formatFullNameToUcfirst(string $value): string
-    {
-        return implode(
-            ' ', 
-            array_map(
-                fn (string $word): string => ucfirst($word), 
-                explode(' ', $value)
-            )
-        );
     }
 
     protected static function formatDocument(string $value): string

@@ -3,20 +3,29 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Patient extends Model
 {
+    use HasFactory;
     use SoftDeletes;
 
     protected $appends  = [ 'full_name' ];
     protected $fillable = [ 
         'first_name', 
-        'last_name', 
+        'last_name',
+        'birth_date', 
         'document', 
         'phone' 
     ];
+
+    public function appointments(): HasMany
+    {
+        return $this->hasMany(Appointment::class);
+    }
 
     /** Set the first name trim and transform to lower case. */
     protected function firstName(): Attribute
