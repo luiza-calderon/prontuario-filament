@@ -25,7 +25,9 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\Indicator;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rules\Unique;
 
@@ -164,7 +166,13 @@ class AppointmentResource extends Resource
                         $indicators = [];
                         $now = now()->format('Y-m-d');
 
+                        if (
+                            empty($data['date_from'])
+                            && empty($data['date_to'])
+                        ) return $indicators;
+                        
                         if ($data['date_from'] === $data['date_to']) {
+
                             $indicator_label = 'Date: ' . $data['date_from'];
 
                             if ($now === $data['date_from']) {
@@ -213,6 +221,37 @@ class AppointmentResource extends Resource
                     ->orderBy('date')
                     ->orderBy('time')
             );
+    }
+
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        return [
+            'Patient'   => Helper::formatEachSentenceWordToUcFirst($record->patient->full_name)
+        ];
+    }
+
+    public static function getGlobalSearchResultTitle(Model $record): string|Htmlable
+    {
+        return Carbon::createFromFormat('Y-m-d', $record->date)
+            ->toFormattedDateString() . ' ' . $record->time . ' - ' . ucfirst($record->status);
+    }
+
+    public static function getGlobalSearchResultUrl(Model $record): ?string
+    {
+        return self::getUrl('index', [ 
+            'search' => $record->patient->full_name, 
+            'filters' => [
+                'date' => [ 
+                    'date_from' => $record->date, 
+                    'date_to'   => $record->date 
+                ] 
+            ] 
+        ]);
+    }
+
+    public static function getGloballySearchableAttributes(): array
+    {
+        return [ 'patient.full_name', 'patient.document' ];
     }
 
     public static function getPages(): array
